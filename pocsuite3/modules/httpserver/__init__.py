@@ -150,7 +150,7 @@ class PHTTPServer(threading.Thread, metaclass=PHTTPSingleton):
             return
 
         self.server_locked = True
-        self.setDaemon(daemon)
+        self.daemon = daemon
         threading.Thread.start(self)
         # Detect http server is started or not
         logger.info('Detect {} server is runing or not...'.format(self.scheme))
@@ -174,13 +174,14 @@ class PHTTPServer(threading.Thread, metaclass=PHTTPSingleton):
                     logger.info(f"Starting httpd on {self.url}")
                     if self.https:
                         if self.certfile:
-                            self.httpd.socket = ssl.wrap_socket(self.httpd.socket, certfile=self.certfile,
-                                                                server_side=True)
+                            context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+                            context.load_cert_chain(certfile=self.certfile)
+                            self.httpd.socket = context.wrap_socket(self.httpd.socket, server_side=True)
                         else:
                             logger.error("You must provide certfile to use https")
                             break
                     thread = threading.Thread(target=self.httpd.serve_forever)
-                    thread.setDaemon(True)
+                    thread.daemon = True
                     thread.start()
                     self.server_started = True
                     self.__flag.clear()

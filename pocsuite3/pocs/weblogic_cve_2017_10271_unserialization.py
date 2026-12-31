@@ -87,7 +87,7 @@ class DemoPOC(POCBase):
                 result['VerifyInfo']['URL'] = veri_url
                 result['VerifyInfo']['Payload'] = payload
         except Exception as e:
-            logger.warn(str(e))
+            logger.warning(str(e))
         return self.parse_output(result)
 
     def _attack(self):
@@ -135,7 +135,7 @@ class DemoPOC(POCBase):
         try:
             requests.post(vul_url, data=shell_payload, headers=headers)
         except Exception as e:
-            logger.warn(str(e))
+            logger.warning(str(e))
 
     def parse_output(self, result):
         output = Output(self)

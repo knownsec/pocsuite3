@@ -88,7 +88,7 @@ class CEye(object):
                     ret_val = True
                     break
             except Exception as ex:
-                logger.warn(ex)
+                logger.warning(ex)
                 time.sleep(1)
             counts -= 1
         return ret_val
@@ -118,7 +118,7 @@ class CEye(object):
                             return t
                     break
             except Exception as ex:
-                logger.warn(ex)
+                logger.warning(ex)
                 time.sleep(1)
             counts -= 1
         return False

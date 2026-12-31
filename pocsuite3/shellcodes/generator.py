@@ -98,9 +98,9 @@ class ShellGenerator:
                 if debug:
                     logger.debug('Executable trojan is generated: %s' % filepath)
             if dll_inj_funcs:
-                filepath = exe_gen.create_executable()
+                filepath = exe_gen.create_x86_dll()
                 if debug:
-                    logger.debug('DLL is generated: %s' % filepath + '.dll')
+                    logger.debug('DLL is generated: %s' % filepath)
         return shell, filepath
 
     @staticmethod
@@ -253,10 +253,9 @@ class ShellcodeToExe:
         data = data.ljust(3072, b'\x00')
         path = os.path.join(self.path, self.filename)
         self.write_file(data, path + '.dll')
-        return path
+        return path + '.dll'
 
-    def create_executable(self):
-        self.mkdirs()
+    def make_executable(self):
         ext = ''
         path = os.path.join(self.path, self.filename)
         if self.target_os == OS.LINUX:
@@ -272,9 +271,16 @@ class ShellcodeToExe:
                 exe_code = self.create_win_x86_exe()
         else:
             logger.error('OS %s is not supported' % self.target_os)
-            return
-        self.write_file(exe_code, path + ext)
-        return path
+            return None, None
+        return exe_code, path + ext
+
+    def create_executable(self):
+        self.mkdirs()
+        exe_code, file_path = self.make_executable()
+        if exe_code is None:
+            return None
+        self.write_file(exe_code, file_path)
+        return file_path
 
     @staticmethod
     def write_file(data, path):

@@ -131,7 +131,7 @@ def _set_network_timeout():
         if conf.timeout < 3.0:
             warn_msg = "the minimum HTTP timeout is 3 seconds, pocsuite "
             warn_msg += "will going to reset it"
-            logger.warn(warn_msg)
+            logger.warning(warn_msg)
 
             conf.timeout = 3.0
     else:
@@ -334,7 +334,7 @@ def _set_user_pocs_path():
                 conf.poc = [os.path.join(paths.USER_POCS_PATH, f) for f in files]
         else:
             warm_msg = "User defined pocs path {0} is invalid".format(conf.pocs_path)
-            logger.warn(warm_msg)
+            logger.warning(warm_msg)
 
 
 def _set_pocs_modules():

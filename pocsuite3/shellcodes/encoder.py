@@ -184,7 +184,7 @@ class XorEncoder(Encoder):
 
         xor_key_pos = self._get_xor_key_position()
         for reg_set in register_sets:
-            for pos, value in self._get_register_set(reg_set).iteritems():
+            for pos, value in self._get_register_set(reg_set).items():
                 ret[pos] = value
             for i, c in enumerate(ret):
                 if (c in self._disallowed_chars) and (
@@ -202,7 +202,7 @@ class XorEncoder(Encoder):
 
         return ret
 
-    def encode(self, payload, register_sets=[]):
+    def encode(self, payload, register_sets=None):
         """Encode payload.
 
         :param payload: the payload, either a string or a sequence of bytes
@@ -210,6 +210,9 @@ class XorEncoder(Encoder):
         header. Sample names include 'eax', 'edx', and 'ebx'.
         :return: a sequence of encoded bytes
         """
+        if register_sets is None:
+            register_sets = []
+
         if len(payload) == 0:
             return []
 
@@ -227,7 +230,7 @@ class XorEncoder(Encoder):
 
         return ret
 
-    def encode_to_string(self, payload, register_sets=[]):
+    def encode_to_string(self, payload, register_sets=None):
         """Encode payload. Return a string.
 
         :see: encode

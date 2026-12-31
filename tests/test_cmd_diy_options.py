@@ -4,6 +4,7 @@
 # @Author  : chenghs
 # @File    : test_cmd_diy_options.py
 import os
+import sys
 import unittest
 import warnings
 
@@ -27,8 +28,8 @@ class TestCase(unittest.TestCase):
         eval_path = os.path.join(path, "../pocsuite3/cli.py")
         poc_path = os.path.join(path, "login_demo.py")
         command = (
-            f'python3 {eval_path} -u http://httpbin.org/post -r {poc_path} --verify -v 2  --password mypass123 '
-            '--username "asd asd" --testt abctest'
+            f'"{sys.executable}" "{eval_path}" -u http://httpbin.org/post -r "{poc_path}" --verify -v 2 '
+            '--password mypass123 --username "asd asd" --testt abctest'
         )
         pipeline = os.popen(command)
         res = pipeline.buffer.read().decode('utf-8')

@@ -74,7 +74,7 @@ def save_history(completion=None):
         readline.write_history_file(history_path)
     except IOError as msg:
         warn_msg = "there was a problem writing the history file '{0}' ({1})".format(history_path, msg)
-        logger.warn(warn_msg)
+        logger.warning(warn_msg)
 
 
 def load_history(completion=None):
@@ -99,7 +99,7 @@ def load_history(completion=None):
             readline.read_history_file(history_path)
         except IOError as msg:
             warn_msg = "there was a problem loading the history file '{0}' ({1})".format(history_path, msg)
-            logger.warn(warn_msg)
+            logger.warning(warn_msg)
 
 
 def auto_completion(completion=None, os=None, commands=None, console=None):

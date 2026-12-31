@@ -6,11 +6,73 @@ for more about information, plz visit https://pocsuite.org
 import itertools
 import queue
 import socket
-import telnetlib
+import time
 
 from pocsuite3.api import POCBase, Output, register_poc, logger, POC_CATEGORY, VUL_TYPE
 from pocsuite3.lib.core.data import paths
 from pocsuite3.lib.core.threads import run_threads
+
+
+class TelnetClient:
+    """Small socket based telnet client (replacement for removed telnetlib)."""
+
+    def __init__(self):
+        self.sock = None
+
+    def open(self, host, port, timeout=6):
+        self.sock = socket.create_connection((host, int(port)), timeout=timeout)
+
+    def _recv_until(self, expected, timeout):
+        deadline = time.monotonic() + timeout
+        buf = b''
+        while expected is None or expected not in buf:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            self.sock.settimeout(remaining)
+            try:
+                chunk = self.sock.recv(1024)
+            except socket.timeout:
+                break
+            if not chunk:
+                break
+            buf += chunk
+        return buf
+
+    def read_until(self, expected, timeout=3):
+        return self._recv_until(expected, timeout)
+
+    def write(self, data):
+        self.sock.sendall(data)
+
+    def expect(self, patterns, timeout=3):
+        deadline = time.monotonic() + timeout
+        buf = b''
+        while True:
+            for pattern in patterns:
+                index = buf.find(pattern)
+                if index != -1:
+                    return index, pattern, buf
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            self.sock.settimeout(remaining)
+            try:
+                chunk = self.sock.recv(1024)
+            except socket.timeout:
+                break
+            if not chunk:
+                break
+            buf += chunk
+        for pattern in patterns:
+            index = buf.find(pattern)
+            if index != -1:
+                return index, pattern, buf
+        return -1, None, buf
+
+    def close(self):
+        if self.sock:
+            self.sock.close()
 
 
 class DemoPOC(POCBase):
@@ -67,17 +129,16 @@ def get_word_list():
     common_username = ('Administrator', 'administrator', 'telnet',
                        'test', 'root', 'guest', 'admin', 'daemon', 'user')
     with open(paths.WEAK_PASS) as f:
-        return itertools.product(common_username, f)
+        passwords = [line.strip() for line in f]
+    return itertools.product(common_username, passwords)
 
 
 def port_check(host, port=23):
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    connect = s.connect_ex((host, int(port)))
-    if connect == 0:
-        return True
-    else:
+    try:
+        return s.connect_ex((host, int(port))) == 0
+    finally:
         s.close()
-        return False
 
 
 def telnet_login(host, port, username, password):
@@ -86,7 +147,7 @@ def telnet_login(host, port, username, password):
     tn = None
     try:
         for wrap in [b'\n', b'\r\n']:
-            tn = telnetlib.Telnet()
+            tn = TelnetClient()
             tn.open(host, port, timeout=6)
             tn.read_until(b'login: ', timeout=3)
             tn.write(username.encode() + wrap)
