@@ -46,7 +46,15 @@ class Sniffer(Thread):
                 ip = get_if_addr(iface)
                 message += "{0}   {1}    {2}\n".format(i, iface, mosaic(ip))
         data_to_stdout(message)
-        choose = input('Choose>: ').strip()
+        if not self.is_admin:
+            logger.warning('Root or Administrator privileges are required to capture packets')
+        if not ifaces:
+            raise RuntimeError('No network interface is found')
+        while True:
+            choose = input('Choose>: ').strip()
+            if choose.isdecimal() and 0 <= int(choose) < len(ifaces):
+                break
+            logger.warning('Invalid choice, enter a number between 0 and %d' % (len(ifaces) - 1))
         self.interface = ifaces[int(choose)]
         self.use_pcap = True
         self.stop_sniffer = Event()

@@ -279,7 +279,7 @@ class POCBase(object):
 
         except HTTPError as e:
             self.expt = (ERROR_TYPE_ID.HTTPERROR, e)
-            logger.warn('target {0} HTTPError occurs.'.format(mosaic(target)))
+            logger.warning('target {0} HTTPError occurs.'.format(mosaic(target)))
             output = Output(self)
 
         except ConnectionError as e:
@@ -384,7 +384,7 @@ class POCBase(object):
 
         if self.url.split('://')[0] != self.scheme:
             self.url = self.build_url(self.url)
-            logger.warn(f'auto correct url: {mosaic(origin_url)} -> {mosaic(self.url)}')
+            logger.warning(f'auto correct url: {mosaic(origin_url)} -> {mosaic(self.url)}')
 
         if return_obj:
             return res
@@ -433,7 +433,7 @@ class POCBase(object):
             is_honeypot = True
 
         if is_honeypot:
-            logger.warn(f'{mosaic(self.url)} is a honeypot.')
+            logger.warning(f'{mosaic(self.url)} is a honeypot.')
 
         return not is_honeypot
 

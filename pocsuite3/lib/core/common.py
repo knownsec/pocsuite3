@@ -562,7 +562,7 @@ def get_host_ip(dst='8.8.8.8', check_private=True):
         s.close()
 
     if check_private and ip_address(ip).is_private:
-        logger.warn(
+        logger.warning(
             f'your wan ip {mosaic(ip)} is a private ip, '
             'there may be some issues in the next stages of exploitation'
         )

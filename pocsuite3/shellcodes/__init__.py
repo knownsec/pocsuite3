@@ -79,15 +79,22 @@ class OSShellcodes:
                 logger.debug("[] Encode shellcode is off")
         return shellcode
 
-    def get_exe_path(self):
-        if os.path.exists(self.binary_path + ".exe"):
-            return os.path.normpath(self.binary_path + ".exe")
+    def _get_binary_path(self, ext):
+        if not self.binary_path:
+            return None
+        candidates = [self.binary_path]
+        if not self.binary_path.endswith(ext):
+            candidates.append(self.binary_path + ext)
+        for path in candidates:
+            if path.endswith(ext) and os.path.exists(path):
+                return os.path.normpath(path)
         return None
 
+    def get_exe_path(self):
+        return self._get_binary_path(".exe")
+
     def get_dll_path(self):
-        if os.path.exists(self.binary_path + ".dll"):
-            return os.path.normpath(self.binary_path + ".dll")
-        return None
+        return self._get_binary_path(".dll")
 
 
 class WebShell:

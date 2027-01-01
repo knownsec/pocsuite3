@@ -213,13 +213,17 @@ def execute_network_request(request: NetworkRequest, dynamic_values, interactsh)
         request.addresses.append(address)
 
     for (address, inputs, payload, request_count, current_index) in network_request_generator(request, dynamic_values):
+        s = None
         try:
             req_buf, resp_buf = [], []
             resp_data = {'host': address.address}
             s = socket.socket()
             s.connect((address.host, address.port))
             if address.tls:
-                ssl.wrap_socket(s)
+                context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+                context.check_hostname = False
+                context.verify_mode = ssl.CERT_NONE
+                s = context.wrap_socket(s, server_hostname=address.host)
             for inp in inputs:
                 data = marker_replace(inp.data, dynamic_values)
                 if isinstance(data, int):
@@ -277,5 +281,11 @@ def execute_network_request(request: NetworkRequest, dynamic_values, interactsh)
         except Exception:
             import traceback
             traceback.print_exc()
+        finally:
+            if s is not None:
+                try:
+                    s.close()
+                except OSError:
+                    pass
 
     return False

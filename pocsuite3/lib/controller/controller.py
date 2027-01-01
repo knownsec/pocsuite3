@@ -20,7 +20,7 @@ from pocsuite3.modules.listener.reverse_tcp import handle_listener_connection_fo
 def runtime_check():
     if not kb.registered_pocs:
         msg = "No poc specified, try 'pocsuite -h' or 'pocsuite --help' for more information"
-        logger.warn(msg)
+        logger.warning(msg)
         raise PocsuiteSystemException(msg)
 
 
@@ -125,7 +125,7 @@ def task_run():
             sniffer = Sniffer(urlparse(target).hostname)
             if sniffer.use_pcap:
                 if not sniffer.is_admin:
-                    logger.warn(
+                    logger.warning(
                         "Please use administrator privileges, and the poc will continue to execute "
                         "without fetching the packet")
                     conf.pcap = False
@@ -134,7 +134,7 @@ def task_run():
                     # let scapy start for a while
                     time.sleep(1)
             else:
-                logger.warn("No libpcap is detected, and the poc will continue to execute without fetching the packet")
+                logger.warning("No libpcap is detected, and the poc will continue to execute without fetching the packet")
                 conf.pcap = False
         info_msg = "running poc:'{0}' target '{1}'".format(
             poc_name,

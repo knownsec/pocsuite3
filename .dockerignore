@@ -1,0 +1,13 @@
+.git
+.github
+__pycache__
+*.py[cod]
+*.egg-info
+.eggs
+build
+dist
+.pytest_cache
+.mypy_cache
+.tox
+.venv
+venv

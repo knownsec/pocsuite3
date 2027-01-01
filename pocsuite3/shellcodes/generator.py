@@ -98,9 +98,9 @@ class ShellGenerator:
                 if debug:
                     logger.debug('Executable trojan is generated: %s' % filepath)
             if dll_inj_funcs:
-                filepath = exe_gen.create_executable()
+                filepath = exe_gen.create_x86_dll()
                 if debug:
-                    logger.debug('DLL is generated: %s' % filepath + '.dll')
+                    logger.debug('DLL is generated: %s' % filepath)
         return shell, filepath
 
     @staticmethod
@@ -240,23 +240,25 @@ class ShellcodeToExe:
         data += struct.pack('B', 0x28 + len(self.dll_inj_funcs) * 4) + b'\x20\x00\x00'
         data += struct.pack('B', 0x28 + len(self.dll_inj_funcs) * 8) + b'\x20\x00\x00'
         data += b'\x00\x10\x00\x00' * len(self.dll_inj_funcs)
-        base = 0x2100 + len(self.filename) - 1
+        filename = self.filename.encode('utf-8')
+        func_names = [f.encode('utf-8') if isinstance(f, str) else f for f in self.dll_inj_funcs]
+        base = 0x2100 + len(filename) - 1
         data += struct.pack('<H', base) + b'\x00\x00'
-        for func_name in self.dll_inj_funcs[:-1]:
+        for func_name in func_names[:-1]:
             base += len(func_name) + 1
             data += struct.pack('<H', base) + b'\x00\x00'
-        for i in range(len(self.dll_inj_funcs)):
+        for i in range(len(func_names)):
             data += struct.pack('<H', i)
-        data += self.filename + '.dll\x00'
-        for func_name in self.dll_inj_funcs:
+        data += filename + b'.dll\x00'
+        for func_name in func_names:
             data += func_name + b'\x00'
         data = data.ljust(3072, b'\x00')
+        self.mkdirs()
         path = os.path.join(self.path, self.filename)
         self.write_file(data, path + '.dll')
-        return path
+        return path + '.dll'
 
-    def create_executable(self):
-        self.mkdirs()
+    def make_executable(self):
         ext = ''
         path = os.path.join(self.path, self.filename)
         if self.target_os == OS.LINUX:
@@ -272,9 +274,16 @@ class ShellcodeToExe:
                 exe_code = self.create_win_x86_exe()
         else:
             logger.error('OS %s is not supported' % self.target_os)
-            return
-        self.write_file(exe_code, path + ext)
-        return path
+            return None, None
+        return exe_code, path + ext
+
+    def create_executable(self):
+        self.mkdirs()
+        exe_code, file_path = self.make_executable()
+        if exe_code is None:
+            return None
+        self.write_file(exe_code, file_path)
+        return file_path
 
     @staticmethod
     def write_file(data, path):

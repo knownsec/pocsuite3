@@ -86,7 +86,7 @@ jobs:
         GH_REF: ${{ github.ref }}
       run: |
         export VERSION=$(echo $GH_REF | sed 's:refs/tags/v::')
-        docker build --build-arg version=${VERSION} \
+        docker build \
         --tag pocsuite3/pocsuite3:v${VERSION} \
         --tag pocsuite3/pocsuite3:latest \
         .

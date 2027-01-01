@@ -40,7 +40,7 @@ def run_threads(num_threads, thread_function, args: tuple = (), forward_exceptio
 
             if num_threads > MAX_NUMBER_OF_THREADS:
                 warn_msg = f"starting {num_threads} threads, more than MAX_NUMBER_OF_THREADS: {MAX_NUMBER_OF_THREADS}"
-                logger.warn(warn_msg)
+                logger.warning(warn_msg)
 
         else:
             thread_function(*args)
@@ -50,7 +50,7 @@ def run_threads(num_threads, thread_function, args: tuple = (), forward_exceptio
         for num_threads in range(num_threads):
             thread = threading.Thread(target=exception_handled_function, name=str(num_threads),
                                       args=(thread_function, args))
-            thread.setDaemon(True)
+            thread.daemon = True
             try:
                 thread.start()
             except Exception as ex:

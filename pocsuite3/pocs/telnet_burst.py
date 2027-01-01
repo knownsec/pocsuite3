@@ -6,11 +6,149 @@ for more about information, plz visit https://pocsuite.org
 import itertools
 import queue
 import socket
-import telnetlib
+import time
 
 from pocsuite3.api import POCBase, Output, register_poc, logger, POC_CATEGORY, VUL_TYPE
 from pocsuite3.lib.core.data import paths
 from pocsuite3.lib.core.threads import run_threads
+
+
+class TelnetClient:
+    """Small socket based telnet client (replacement for removed telnetlib)."""
+
+    IAC = 0xff
+    DONT = 0xfe
+    DO = 0xfd
+    WONT = 0xfc
+    WILL = 0xfb
+    SB = 0xfa
+    SE = 0xf0
+
+    _NORMAL = 0
+    _IAC_SEEN = 1
+    _OPTION = 2
+    _SB_DATA = 3
+    _SB_IAC = 4
+
+    def __init__(self):
+        self.sock = None
+        self._state = self._NORMAL
+        self._command = None
+        self._buffer = b''
+
+    def open(self, host, port, timeout=6):
+        self.sock = socket.create_connection((host, int(port)), timeout=timeout)
+
+    def _process(self, data):
+        """Strip telnet IAC sequences from data and refuse option negotiation."""
+        out = bytearray()
+        reply = bytearray()
+        for byte in data:
+            state = self._state
+            if state == self._NORMAL:
+                if byte == self.IAC:
+                    self._state = self._IAC_SEEN
+                else:
+                    out.append(byte)
+            elif state == self._IAC_SEEN:
+                if byte == self.IAC:
+                    out.append(byte)
+                    self._state = self._NORMAL
+                elif byte in (self.DO, self.DONT, self.WILL, self.WONT):
+                    self._command = byte
+                    self._state = self._OPTION
+                elif byte == self.SB:
+                    self._state = self._SB_DATA
+                else:
+                    self._state = self._NORMAL
+            elif state == self._OPTION:
+                if self._command == self.DO:
+                    reply.extend((self.IAC, self.WONT, byte))
+                elif self._command == self.WILL:
+                    reply.extend((self.IAC, self.DONT, byte))
+                self._state = self._NORMAL
+            elif state == self._SB_DATA:
+                if byte == self.IAC:
+                    self._state = self._SB_IAC
+            elif state == self._SB_IAC:
+                self._state = self._NORMAL if byte == self.SE else self._SB_DATA
+        if reply and self.sock:
+            self.sock.sendall(bytes(reply))
+        return bytes(out)
+
+    def _recv(self, timeout):
+        self.sock.settimeout(max(timeout, 0))
+        try:
+            chunk = self.sock.recv(1024)
+        except socket.timeout:
+            return b''
+        if not chunk:
+            raise EOFError('telnet connection closed')
+        return self._process(chunk)
+
+    def _recv_until(self, expected, timeout):
+        deadline = time.monotonic() + timeout
+        buf = self._buffer
+        self._buffer = b''
+        while expected is None or expected not in buf:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            try:
+                chunk = self._recv(remaining)
+            except EOFError:
+                break
+            buf += chunk
+        if expected is not None:
+            index = buf.find(expected)
+            if index != -1:
+                end = index + len(expected)
+                self._buffer = buf[end:]
+                return buf[:end]
+        return buf
+
+    def read_until(self, expected, timeout=3):
+        return self._recv_until(expected, timeout)
+
+    def write(self, data):
+        iac = bytes((self.IAC,))
+        if iac in data:
+            data = data.replace(iac, iac * 2)
+        self.sock.sendall(data)
+
+    @staticmethod
+    def _find_pattern(buf, patterns):
+        for index, pattern in enumerate(patterns):
+            pos = buf.find(pattern)
+            if pos != -1:
+                return index, pattern, pos
+        return None
+
+    def expect(self, patterns, timeout=3):
+        deadline = time.monotonic() + timeout
+        buf = self._buffer
+        self._buffer = b''
+        while True:
+            match = self._find_pattern(buf, patterns)
+            if match:
+                index, pattern, pos = match
+                end = pos + len(pattern)
+                self._buffer = buf[end:]
+                return index, pattern, buf[:end]
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            try:
+                chunk = self._recv(remaining)
+            except EOFError:
+                break
+            buf += chunk
+        return -1, None, buf
+
+    def close(self):
+        if self.sock:
+            self.sock.close()
+            self.sock = None
 
 
 class DemoPOC(POCBase):
@@ -67,17 +205,16 @@ def get_word_list():
     common_username = ('Administrator', 'administrator', 'telnet',
                        'test', 'root', 'guest', 'admin', 'daemon', 'user')
     with open(paths.WEAK_PASS) as f:
-        return itertools.product(common_username, f)
+        passwords = [line.strip() for line in f]
+    return itertools.product(common_username, passwords)
 
 
 def port_check(host, port=23):
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    connect = s.connect_ex((host, int(port)))
-    if connect == 0:
-        return True
-    else:
+    try:
+        return s.connect_ex((host, int(port))) == 0
+    finally:
         s.close()
-        return False
 
 
 def telnet_login(host, port, username, password):
@@ -86,7 +223,7 @@ def telnet_login(host, port, username, password):
     tn = None
     try:
         for wrap in [b'\n', b'\r\n']:
-            tn = telnetlib.Telnet()
+            tn = TelnetClient()
             tn.open(host, port, timeout=6)
             tn.read_until(b'login: ', timeout=3)
             tn.write(username.encode() + wrap)

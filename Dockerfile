@@ -1,7 +1,6 @@
 FROM ubuntu:22.04
 LABEL maintainer="Knownsec 404 Team"
 
-ARG version
 ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update \
@@ -32,7 +31,8 @@ RUN sh -c "$(wget -O- https://raw.githubusercontent.com/13ph03nix/zsh-in-docker/
     && sudo apt-get clean -y \
     && sudo rm -rf /var/lib/apt/lists/*
 
-RUN sudo pip3 install --upgrade pip && sudo pip3 install --upgrade pocsuite3$([ -n "$version" ] && echo "=="${version})
+COPY --chown=pocsuite3:pocsuite3 . /opt/pocsuite3
+RUN sudo pip3 install --no-cache-dir --upgrade pip && sudo pip3 install --no-cache-dir /opt/pocsuite3
 
 WORKDIR /home/pocsuite3
 CMD ["zsh"]

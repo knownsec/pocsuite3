@@ -940,7 +940,7 @@ def print_class(content):
 
 
 def get_key_by_value(dictionary, search_value):
-    for key, value in dictionary.iteritems():
+    for key, value in dictionary.items():
         if value == search_value:
             return key
     raise Exception("There is no selected element in dictionary")

@@ -96,12 +96,12 @@ class BaseInterpreter(object):
                 command_handler = self.get_command_handler(command)
                 command_handler(self.input_args)
             except PocsuiteBaseException as warn:
-                logger.warn(warn)
+                logger.warning(warn)
             except EOFError:
                 logger.info("Pocsuite3 stopped")
                 break
             except KeyboardInterrupt:
-                logger.warn('Interrupt: use the \'exit\' command to quit')
+                logger.warning('Interrupt: use the \'exit\' command to quit')
                 continue
 
     def complete(self, text, state):

