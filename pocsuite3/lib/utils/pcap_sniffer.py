@@ -52,7 +52,7 @@ class Sniffer(Thread):
             raise RuntimeError('No network interface is found')
         while True:
             choose = input('Choose>: ').strip()
-            if choose.isdigit() and 0 <= int(choose) < len(ifaces):
+            if choose.isdecimal() and 0 <= int(choose) < len(ifaces):
                 break
             logger.warning('Invalid choice, enter a number between 0 and %d' % (len(ifaces) - 1))
         self.interface = ifaces[int(choose)]

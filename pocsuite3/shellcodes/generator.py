@@ -240,17 +240,20 @@ class ShellcodeToExe:
         data += struct.pack('B', 0x28 + len(self.dll_inj_funcs) * 4) + b'\x20\x00\x00'
         data += struct.pack('B', 0x28 + len(self.dll_inj_funcs) * 8) + b'\x20\x00\x00'
         data += b'\x00\x10\x00\x00' * len(self.dll_inj_funcs)
-        base = 0x2100 + len(self.filename) - 1
+        filename = self.filename.encode('utf-8')
+        func_names = [f.encode('utf-8') if isinstance(f, str) else f for f in self.dll_inj_funcs]
+        base = 0x2100 + len(filename) - 1
         data += struct.pack('<H', base) + b'\x00\x00'
-        for func_name in self.dll_inj_funcs[:-1]:
+        for func_name in func_names[:-1]:
             base += len(func_name) + 1
             data += struct.pack('<H', base) + b'\x00\x00'
-        for i in range(len(self.dll_inj_funcs)):
+        for i in range(len(func_names)):
             data += struct.pack('<H', i)
-        data += self.filename + '.dll\x00'
-        for func_name in self.dll_inj_funcs:
+        data += filename + b'.dll\x00'
+        for func_name in func_names:
             data += func_name + b'\x00'
         data = data.ljust(3072, b'\x00')
+        self.mkdirs()
         path = os.path.join(self.path, self.filename)
         self.write_file(data, path + '.dll')
         return path + '.dll'
